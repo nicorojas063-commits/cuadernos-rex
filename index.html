@@ -248,7 +248,7 @@ function edit(x,b){var it=items[x];if(String(it.id).charAt(0)=="t"){st("Esperá 
   sb.from("items").update({contenido:v,resaltados:null}).eq("id",it.id).then(function(r){lastOwn=Date.now();if(r.error)st(r.error.message)})}}
 
 function add(cid,tipo,v){var tmp={id:"t"+Date.now(),cuaderno_id:cid,tipo:tipo,contenido:v,v:v,h:null};items.push(tmp);draw(false);lastOwn=Date.now();
- return sb.from("items").insert({cuaderno_id:cid,tipo:tipo,contenido:v}).select().single().then(function(r){lastOwn=Date.now();if(r.error){st(r.error.message);return}tmp.id=r.data.id})}
+ return sb.from("items").insert({cuaderno_id:cid,tipo:tipo,contenido:v}).select().single().then(function(r){lastOwn=Date.now();if(r.error){st(r.error.message);if(/foreign key/i.test(r.error.message)){items=items.filter(function(x){return x!==tmp});draw(true);loadNbs()}return}tmp.id=r.data.id})}
 function send(){var t=$("txt"),v=t.value.trim();if(!v||!cur)return;t.value="";var cid=cur.id;
  add(cid,"texto",v).then(function(){if(/^rex\b/i.test(v)&&cur&&cur.id==cid){var q=v.replace(/^rex\b[\s,:;!¡¿?-]*/i,"");
   askRex(cid,q||"Hola")}})}
