@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>REX · Cuadernos v6</title>
+<title>REX · Cuadernos v7</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -161,7 +161,7 @@ function fillVoices(){var s=window.speechSynthesis,el=document.getElementById("v
  el.innerHTML='<option value="">Voz automática</option>'+es.map(function(v){return '<option value="'+esc(v.voiceURI).replace(/"/g,"&quot;")+'">'+esc(v.name)+'</option>'}).join("");el.value=vozSel}
 document.getElementById("voz").onchange=function(){vozSel=this.value;try{localStorage.setItem("voz",vozSel)}catch(e){}var s=window.speechSynthesis;s.cancel();var u=new SpeechSynthesisUtterance("Hola, soy REX.");var v=s.getVoices().filter(function(x){return x.voiceURI==vozSel})[0];if(v){u.voice=v;u.lang=v.lang}else{u.lang="es-ES"}s.speak(u)};
 if(window.speechSynthesis){fillVoices();window.speechSynthesis.onvoiceschanged=fillVoices}
-var sb=supabase.createClient("https://dpnelfjyznenhvrlrmzw.supabase.co","sb_publishable_Z-kmFrp49NcbGjAC_yTVpA_StEZ48m7");
+var sb=supabase.createClient("https://luucbpqzynqpaqtevuss.supabase.co","sb_publishable_hWckBtCZyHa_gfd-APRKxw_LkUUmQ-V");
 var me=null,nbs=[],cur=null,items=[],urls={},ch=null,lastOwn=0,cache={};
 var $=function(i){return document.getElementById(i)},app=$("app");
 function st(t){var s=$("st");if(s)s.textContent=t}
