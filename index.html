@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>REX · Cuadernos v9</title>
+<title>REX · Cuadernos v10</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -265,7 +265,7 @@ function askRex(cid,q){var n=/resum|orden|list/i.test(q)?60:12;
  sb.functions.invoke("rex",{body:{prompt:q,context:ctx}}).then(function(r){var d=r.data,e=r.error;
   if(e&&e.context&&typeof e.context.json=="function"){var c=e.context.status;return e.context.json().catch(function(){return null}).then(function(b){done("No pude responder (código "+c+"): "+((b&&(b.error||b.message||b.msg))||e.message),null)})}
   if(e||!d||d.error){return done("No pude responder: "+((d&&d.error)||(e&&e.message)||"la función rex no respondió."),null)}
-  done(d.text,d.via)})}
+  if(d.pc)st("Tu PC no respondió: "+d.pc);done(d.text,d.via)})}
 
 function applyH(add,c){if(!selI)return;var it=items[selI.x];if(!it)return;var h=(it.h||[]).map(function(r){return[r[0],r[1],r[2]||0]});
  var n=cut(h,selI.s,selI.e);if(add)n.push([selI.s,selI.e,c||0]);n=mer(n);it.h=n.length?n:null;
