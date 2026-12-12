@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>REX · Cuadernos v8</title>
+<title>REX · Cuadernos v9</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -249,7 +249,7 @@ function edit(x,b){var it=items[x];if(String(it.id).charAt(0)=="t"){st("Esperá 
 
 function add(cid,tipo,v){var tmp={id:"t"+Date.now(),cuaderno_id:cid,tipo:tipo,contenido:v,v:v,h:null};items.push(tmp);draw(false);lastOwn=Date.now();
  return sb.from("items").insert({cuaderno_id:cid,tipo:tipo,contenido:v}).select().single().then(function(r){lastOwn=Date.now();if(r.error){st(r.error.message);if(/foreign key/i.test(r.error.message)){items=items.filter(function(x){return x!==tmp});draw(true);loadNbs()}return}tmp.id=r.data.id})}
-function send(){var t=$("txt"),v=t.value.trim();if(!v||!cur)return;t.value="";var cid=cur.id;
+function send(){var t=$("txt"),v=t.value.trim();if(!v||!cur)return;t.value="";st("");var cid=cur.id;
  add(cid,"texto",v).then(function(){if(/^rex\b/i.test(v)&&cur&&cur.id==cid){var q=v.replace(/^rex\b[\s,:;!¡¿?-]*/i,"");
   askRex(cid,q||"Hola")}})}
 
@@ -257,13 +257,15 @@ function viaTag(i){return i.via=="pc"?" · 🟢 PC":i.via=="nube"?" · ☁️ Nu
 function askRex(cid,q){var n=/resum|orden|list/i.test(q)?60:12;
  var ctx=items.filter(function(i){return(i.tipo=="texto"||i.tipo=="rex")&&!i.wait}).slice(-(n+1),-1).map(function(i){return{role:i.tipo=="rex"?"assistant":"user",text:i.v}});
  var tmp={id:"t"+Date.now()+"r",cuaderno_id:cid,tipo:"rex",contenido:"Pensando…",v:"Pensando…",h:null,via:null,wait:1};items.push(tmp);draw(false);
- sb.functions.invoke("rex",{body:{prompt:q,context:ctx}}).then(function(r){var d=r.data,txt,via=null;
-  if(r.error||!d||d.error){txt="No pude responder: "+((d&&d.error)||"la función rex no respondió (¿está desplegada?).")}else{txt=d.text;via=d.via}
-  tmp.v=tmp.contenido=txt;tmp.via=via;tmp.wait=0;if(cur&&cur.id==cid)draw(true);
+ function done(txt,via){tmp.v=tmp.contenido=txt;tmp.via=via;tmp.wait=0;if(cur&&cur.id==cid)draw(true);
   if(!via)return;lastOwn=Date.now();
   var row={cuaderno_id:cid,tipo:"rex",contenido:txt,via:via};
   function fin(x){lastOwn=Date.now();if(!x.error)tmp.id=x.data.id}
-  sb.from("items").insert(row).select().single().then(function(x){if(x.error&&/via/.test(x.error.message)){delete row.via;return sb.from("items").insert(row).select().single().then(fin)}fin(x)})})}
+  sb.from("items").insert(row).select().single().then(function(x){if(x.error&&/via/.test(x.error.message)){delete row.via;return sb.from("items").insert(row).select().single().then(fin)}fin(x)})}
+ sb.functions.invoke("rex",{body:{prompt:q,context:ctx}}).then(function(r){var d=r.data,e=r.error;
+  if(e&&e.context&&typeof e.context.json=="function"){var c=e.context.status;return e.context.json().catch(function(){return null}).then(function(b){done("No pude responder (código "+c+"): "+((b&&(b.error||b.message||b.msg))||e.message),null)})}
+  if(e||!d||d.error){return done("No pude responder: "+((d&&d.error)||(e&&e.message)||"la función rex no respondió."),null)}
+  done(d.text,d.via)})}
 
 function applyH(add,c){if(!selI)return;var it=items[selI.x];if(!it)return;var h=(it.h||[]).map(function(r){return[r[0],r[1],r[2]||0]});
  var n=cut(h,selI.s,selI.e);if(add)n.push([selI.s,selI.e,c||0]);n=mer(n);it.h=n.length?n:null;
