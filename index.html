@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>REX · Cuadernos v7</title>
+<title>REX · Cuadernos v8</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -181,14 +181,23 @@ function start(u){me=u;$("out").hidden=false;try{var c=localStorage.getItem("nbs
 function loadNbs(){sb.from("cuadernos").select("*").order("fijado",{ascending:false}).order("creado").then(function(r){if(r.error){msg("No se pudieron cargar los cuadernos: "+r.error.message);return}nbs=r.data;try{localStorage.setItem("nbs_"+me.id,JSON.stringify(nbs))}catch(e){}
  if(cur){var id=cur.id;cur=nbs.filter(function(b){return b.id==id})[0]||null;if(!cur)home()}else{home()}})}
 
+var hq="",hids={},hT=null;
+function cards(){if(!$("grid"))return;var q=hq.trim().toLowerCase(),l=nbs.filter(function(b){return !q||b.nombre.toLowerCase().indexOf(q)>=0||hids[b.id]});
+ $("grid").innerHTML=l.map(function(b){return '<button class="nb" data-id="'+b.id+'"><span class="em">'+esc(b.emoji||"📓")+'</span>'+(b.fijado?'<span class="pin">📌</span>':'')+'<b>'+esc(b.nombre)+'</b></button>'}).join("")+(q?'':'<button class="nb new" id="add">+ Nuevo cuaderno</button>');
+ $("grid").querySelectorAll("[data-id]").forEach(function(x){x.onclick=function(){openNb(x.dataset.id)}});if($("add"))$("add").onclick=openDlg}
 function home(){cur=null;$("title").textContent="Mis cuadernos";
- app.innerHTML='<div class="grid">'+nbs.map(function(b){return '<button class="nb" data-id="'+b.id+'"><span class="em">'+esc(b.emoji||"📓")+'</span>'+(b.fijado?'<span class="pin">📌</span>':'')+'<b>'+esc(b.nombre)+'</b></button>'}).join("")+'<button class="nb new" id="add">+ Nuevo cuaderno</button></div>';
- app.querySelectorAll("[data-id]").forEach(function(x){x.onclick=function(){openNb(x.dataset.id)}});$("add").onclick=openDlg}
+ app.innerHTML='<input id="q" type="search" class="fld" placeholder="Buscar en tus cuadernos…" aria-label="Buscar" value="'+esc(hq).replace(/"/g,"&quot;")+'"><div class="grid" id="grid"></div>';
+ cards();$("q").oninput=function(){hq=this.value;clearTimeout(hT);hT=setTimeout(function(){var q=hq.trim();if(q.length<2){hids={};cards();return}
+  sb.from("items").select("cuaderno_id").ilike("contenido","%"+q.replace(/[%_]/g,"")+"%").limit(200).then(function(r){hids={};(r.data||[]).forEach(function(i){hids[i.cuaderno_id]=1});if(hq.trim()==q)cards()})},300);cards()}}
 
 function openNb(id){cur=nbs.filter(function(b){return b.id==id})[0];items=cache[id]||[];$("title").textContent=(cur.emoji||"📓")+" "+cur.nombre;
- app.innerHTML='<div class="top"><button class="btn alt" id="back">‹ Cuadernos</button><span class="hint" id="st" style="flex:1"></span><button class="btn alt" id="pinb"></button> <span id="delbox"><button class="btn alt" id="del">🗑 Eliminar</button></span></div><div class="feed" id="feed" aria-live="polite"></div><div class="bar"><label class="icon" style="display:grid;place-items:center;cursor:pointer" title="Agregar imagen o video">📎<input type="file" id="file" accept="image/*,video/*" multiple hidden></label><textarea id="txt" rows="1" placeholder="Escribí o hablale a REX…" aria-label="Mensaje"></textarea><button class="btn" id="send">Guardar</button></div>';
+ app.innerHTML='<div class="top"><button class="btn alt" id="back">‹ Cuadernos</button><span class="hint" id="st" style="flex:1"></span><button class="btn alt" id="pinb"></button> <span id="delbox"><button class="btn alt" id="del">🗑 Eliminar</button></span></div><div class="feed" id="feed" aria-live="polite"></div><div class="bar"><label class="icon" style="display:grid;place-items:center;cursor:pointer" title="Agregar imagen o video">📎<input type="file" id="file" accept="image/*,video/*" multiple hidden></label><button class="icon" id="mic" type="button" title="Hablar" aria-label="Dictar por voz">🎤</button><textarea id="txt" rows="1" placeholder="Escribí o hablale a REX…" aria-label="Mensaje"></textarea><button class="btn" id="send">Guardar</button></div>';
  $("back").onclick=function(){cur=null;home();loadNbs()};$("send").onclick=send;
  $("txt").onkeydown=function(e){if(e.key=="Enter"&&!e.shiftKey){e.preventDefault();send()}};
+ var SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$("mic");
+ if(!SR){mic.style.display="none"}else{var rec=null;mic.onclick=function(){if(rec){rec.stop();return}rec=new SR();rec.lang="es-AR";rec.interimResults=false;mic.textContent="⏹";
+  rec.onresult=function(e){var t=e.results[0][0].transcript;$("txt").value=($("txt").value+" "+t).trim();if(/^rex\b/i.test(t.trim()))send()};
+  rec.onend=function(){rec=null;mic.textContent="🎤"};rec.onerror=function(){rec=null;mic.textContent="🎤"};rec.start()}}
  var pb=$("pinb"),pl=function(){pb.textContent=cur.fijado?"📌 Fijado":"📌 Fijar"};pl();
  pb.onclick=function(){sb.from("cuadernos").update({fijado:!cur.fijado}).eq("id",cur.id).then(function(r){if(!r.error){cur.fijado=!cur.fijado;pl()}})};
  $("del").onclick=function(){$("delbox").innerHTML='<span class="hint">¿Eliminar “'+esc(cur.nombre)+'” y todo su contenido?</span> <button class="btn" id="yes">Sí, eliminar</button> <button class="btn alt" id="no">No</button>';
@@ -214,7 +223,7 @@ function draw(keep){var y=window.scrollY,f=$("feed");if(!f)return;
  if(!items.length){f.innerHTML='<div class="empty">Este cuaderno está vacío. Escribí un texto o agregá una imagen o un video con el clip.</div>';return}
  f.innerHTML=items.map(function(i,x){
   if(i.tipo=="texto")return '<div class="msg"><span class="tx" data-x="'+x+'">'+hl(i)+'</span><div class="acts">'+btn("copy",x,"⧉ Copiar")+btn("edit",x,"✎ Editar")+btn("del",x,"🗑 Borrar")+'</div></div>';
-  if(i.tipo=="rex")return '<div class="msg rex"><small>REX</small><span class="tx" data-x="'+x+'">'+hl(i)+'</span><div class="acts">'+btn("read",x,"🔊 Leer")+btn("copy",x,"⧉ Copiar")+btn("edit",x,"✎ Editar")+btn("del",x,"🗑 Borrar")+'</div></div>';
+  if(i.tipo=="rex")return '<div class="msg rex"><small>REX'+viaTag(i)+'</small><span class="tx" data-x="'+x+'">'+hl(i)+'</span><div class="acts">'+btn("read",x,"🔊 Leer")+btn("copy",x,"⧉ Copiar")+btn("edit",x,"✎ Editar")+btn("del",x,"🗑 Borrar")+'</div></div>';
   var u=urls[i.ruta]||"",m=i.tipo=="imagen"?'<img src="'+u+'" alt="Imagen guardada" loading="lazy" decoding="async">':'<video src="'+u+'" controls playsinline preload="metadata"></video>';
   return '<div class="msg">'+m+'<div class="acts">'+btn("del",x,"🗑 Borrar")+'</div></div>'}).join("");
  f.querySelectorAll(".act").forEach(function(b){b.onclick=function(){act(b)}});
@@ -242,7 +251,19 @@ function add(cid,tipo,v){var tmp={id:"t"+Date.now(),cuaderno_id:cid,tipo:tipo,co
  return sb.from("items").insert({cuaderno_id:cid,tipo:tipo,contenido:v}).select().single().then(function(r){lastOwn=Date.now();if(r.error){st(r.error.message);return}tmp.id=r.data.id})}
 function send(){var t=$("txt"),v=t.value.trim();if(!v||!cur)return;t.value="";var cid=cur.id;
  add(cid,"texto",v).then(function(){if(/^rex\b/i.test(v)&&cur&&cur.id==cid){var q=v.replace(/^rex\b[\s,:;!¡¿?-]*/i,"");
-  add(cid,"rex","Todavía no estoy conectado a mi cerebro: eso viene en el paso 5. Cuando lo esté, voy a responder “"+(q||"…")+"”.")}})}
+  askRex(cid,q||"Hola")}})}
+
+function viaTag(i){return i.via=="pc"?" · 🟢 PC":i.via=="nube"?" · ☁️ Nube":""}
+function askRex(cid,q){var n=/resum|orden|list/i.test(q)?60:12;
+ var ctx=items.filter(function(i){return(i.tipo=="texto"||i.tipo=="rex")&&!i.wait}).slice(-(n+1),-1).map(function(i){return{role:i.tipo=="rex"?"assistant":"user",text:i.v}});
+ var tmp={id:"t"+Date.now()+"r",cuaderno_id:cid,tipo:"rex",contenido:"Pensando…",v:"Pensando…",h:null,via:null,wait:1};items.push(tmp);draw(false);
+ sb.functions.invoke("rex",{body:{prompt:q,context:ctx}}).then(function(r){var d=r.data,txt,via=null;
+  if(r.error||!d||d.error){txt="No pude responder: "+((d&&d.error)||"la función rex no respondió (¿está desplegada?).")}else{txt=d.text;via=d.via}
+  tmp.v=tmp.contenido=txt;tmp.via=via;tmp.wait=0;if(cur&&cur.id==cid)draw(true);
+  if(!via)return;lastOwn=Date.now();
+  var row={cuaderno_id:cid,tipo:"rex",contenido:txt,via:via};
+  function fin(x){lastOwn=Date.now();if(!x.error)tmp.id=x.data.id}
+  sb.from("items").insert(row).select().single().then(function(x){if(x.error&&/via/.test(x.error.message)){delete row.via;return sb.from("items").insert(row).select().single().then(fin)}fin(x)})})}
 
 function applyH(add,c){if(!selI)return;var it=items[selI.x];if(!it)return;var h=(it.h||[]).map(function(r){return[r[0],r[1],r[2]||0]});
  var n=cut(h,selI.s,selI.e);if(add)n.push([selI.s,selI.e,c||0]);n=mer(n);it.h=n.length?n:null;
